@@ -252,3 +252,69 @@ test('watcher indisponível ativa polling de 3 s no ativo e 30 s nos demais', as
   await worker.deactivate()
   t.cleanup()
 })
+
+test('TLC-15 host sem método de escrita: ação vira motivo e nada é chamado', async () => {
+  const t = await tmpTree({ '.specs/features/a/spec.md': F.SPEC_V5_UNAPPROVED })
+  try {
+    const host = mockHost({
+      results: { 'statusBar.update': { ok: true }, 'agents.list': { agents: [] }, 'workspace.list': { workspaces: rows({ path: t.root }), truncated: false }, 'workspace.readContext': { workspaceId: 'L1', branch: 'main', displayName: 'w1', terminals: [] } }
+    })
+    const activate = createActivate(manual().opts)
+    const older = ['editor.open', 'terminal.focus', 'workspace.open']
+    const noWrite = (orca: Parameters<typeof activate>[0]) =>
+      activate(Object.create(orca, { host: { value: Object.create(orca.host, { has: { value: (m: string) => !older.includes(m) && orca.host.has(m) } }) } }))
+    const worker = await mountWorker({ default: noWrite, deactivate: activate.deactivate }, { host })
+    await new Promise((r) => setTimeout(r, 30))
+    const v = await view(worker)
+    assert.deepEqual(v.actions, { openFile: false, focusTerminal: false, openWorkspace: false })
+    const key = v.active!.features[0].key
+    const r = await worker.request('tlc.open', { featureKey: key, path: '.specs/features/a/spec.md' })
+    assert.equal(r.opened, false)
+    assert.match(r.reason!, /não abre arquivos/)
+    assert.deepEqual(host.callsOf('editor.open'), [])
+    await worker.deactivate()
+  } finally {
+    await t.cleanup()
+  }
+})
+
+test('TLC-15 API do host abaixo de 1.7 vira aviso no view model', async () => {
+  const host = mockHost({ results: { 'statusBar.update': { ok: true }, 'agents.list': { agents: [] }, 'workspace.list': { workspaces: [], truncated: false }, 'workspace.readContext': null } })
+  const activate = createActivate(manual().opts)
+  const old = (orca: Parameters<typeof activate>[0]) => activate(Object.create(orca, { api: { value: { major: 1, minor: 6 } } }))
+  const worker = await mountWorker({ default: old, deactivate: activate.deactivate }, { host })
+  await new Promise((r) => setTimeout(r, 30))
+  const v = await view(worker)
+  assert.equal(v.hostReady, false)
+  assert.match(v.hostMessage!, /1\.6.*1\.7/)
+  await worker.deactivate()
+})
+
+test('carga: 20 features, mudança estável aparece em menos de 5 s pelo watcher real', async () => {
+  const files: Record<string, string> = {}
+  for (let i = 0; i < 20; i++) {
+    files[`.specs/features/f${i}/spec.md`] = F.SPEC_V5
+    files[`.specs/features/f${i}/tasks.md`] = F.TASKS_V5
+  }
+  const t = await tmpTree(files)
+  const host = mockHost({ results: { 'statusBar.update': { ok: true }, 'agents.list': { agents: [] }, 'workspace.list': { workspaces: rows({ path: t.root }), truncated: false }, 'workspace.readContext': { workspaceId: 'L1', branch: 'main', displayName: 'w1', terminals: [] } } })
+  const activate = createActivate({ gitDir: async () => null })
+  const worker = await mountWorker({ default: activate, deactivate: activate.deactivate }, { host })
+  try {
+    const t0 = Date.now()
+    while ((await view(worker)).active?.features.length !== 20 && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50))
+    const firstRead = Date.now() - t0
+    assert.equal((await view(worker)).active!.features.length, 20, 'leitura inicial')
+    await new Promise((r) => setTimeout(r, 300))
+    const t1 = Date.now()
+    await t.write('.specs/features/f7/tasks.md', F.TASKS_V5.replace('- [ ] **S3**', '- [x] **S3**'))
+    const done = async () => (await view(worker)).active!.features.find((f) => f.slug === 'f7')!.progress === '3/3'
+    while (!(await done()) && Date.now() - t1 < 5000) await new Promise((r) => setTimeout(r, 50))
+    const lag = Date.now() - t1
+    assert.ok(await done(), `mudança não apareceu em ${lag} ms`)
+    console.log(`carga: leitura inicial ${firstRead} ms, mudança visível em ${lag} ms`)
+  } finally {
+    await worker.deactivate()
+    await t.cleanup()
+  }
+})
