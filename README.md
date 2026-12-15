@@ -155,4 +155,4 @@ O plano completo, com a matriz de cenários TLC-01 a TLC-15, está em [`docs/PLA
 
 ## Licença
 
-MIT.
+[MIT](LICENSE).
