@@ -138,3 +138,16 @@ test('TLC-12 markdown ativo e payload de prompt aparecem como texto inerte', asy
   assert.deepEqual(p.errors, [])
   await p.unmount()
 })
+
+test('worker recusando a seleção vira aviso, sem erro solto no painel', async () => {
+  const { h } = host(viewWith({ features: [execFeature, specFeature] }), {
+    'tlc.select': () => {
+      throw Object.assign(new Error('feature desconhecida'), { code: 'invalid_params' })
+    }
+  })
+  const p = await mount(panel, { host: h })
+  await p.select({ label: 'Feature' }, execFeature.key)
+  assert.ok(p.find({ text: /Ação falhou \(invalid_params\)/ }))
+  assert.deepEqual(p.errors, [])
+  await p.unmount()
+})

@@ -529,8 +529,11 @@ export function createActivate(partial: Partial<WorkerOptions> = {}) {
     for (const e of tracked.values()) await startWatch(e)
     const ctx = await call<{ workspaceId?: string; branch: string; displayName: string; terminals: { id: string }[] } | null>('workspace.readContext')
     await setContext(ctx)
-    for (const id of [...tracked.keys()]) if (id !== activeId) void scan(id)
     await publish()
+    // ponytail: workspaces em segundo plano um por vez; o ativo já foi lido acima
+    void (async () => {
+      for (const id of [...tracked.keys()]) if (id !== activeId && !stopped) await scan(id)
+    })()
   }
 
   return Object.assign(activate, {

@@ -55,6 +55,14 @@ async function act<T extends { reason: string | null }>(p: Promise<T>): Promise<
   }
 }
 
+/** Pedidos que devolvem a vista nova; recusa do worker vira aviso. */
+function refresh(p: Promise<ProjectView>): void {
+  p.then((v) => {
+    set(view, v)
+    set(notice, null)
+  }).catch((e: { code?: string }) => set(notice, `Ação falhou (${e?.code ?? 'erro'})`))
+}
+
 const toneOf = (a: 'none' | 'info' | 'warn' | 'danger', done = false): Tone => (a === 'danger' ? 'danger' : a === 'warn' ? 'warning' : done ? 'success' : 'neutral')
 
 const STAGE_NAME = { specify: 'Specify', design: 'Design', tasks: 'Tasks', execute: 'Execute', verify: 'Verificação' } as const
@@ -271,7 +279,7 @@ function Others({ v }: { v: ProjectView }) {
             key={o.workspaceId}
             title={`${o.project ? `${o.project} · ` : ''}${o.name}${o.sameProject ? ' · outra execução' : ''}`}
             description={[o.branch, o.top, o.attention ? `${o.attention} com pendência` : null, o.needsInput ? `${o.needsInput} agente aguarda interação` : null].filter(Boolean).join(' · ')}
-            onPress={() => plugin.request('tlc.view.workspace', { workspaceId: o.workspaceId }).then((x) => set(view, x))}
+            onPress={() => refresh(plugin.request('tlc.view.workspace', { workspaceId: o.workspaceId }))}
           />
         ))}
       </List>
@@ -311,7 +319,7 @@ export default function Panel() {
       <Stack gap="xs">
         <Row justify="between" align="center">
           <Heading level={2}>{`${w.project ? `${w.project} · ` : ''}${w.name}`}</Heading>
-          <Button size="sm" variant="ghost" icon="refresh" tooltip="Reler artefatos" onPress={() => plugin.request('tlc.refresh').then((x) => set(view, x))}>
+          <Button size="sm" variant="ghost" icon="refresh" tooltip="Reler artefatos" onPress={() => refresh(plugin.request('tlc.refresh'))}>
             Reler
           </Button>
         </Row>
@@ -322,7 +330,7 @@ export default function Panel() {
           {w.stale ? ' · desatualizado' : ''}
         </Text>
         {v.viewing ? (
-          <Button size="sm" variant="outline" onPress={() => plugin.request('tlc.view.workspace', { workspaceId: null }).then((x) => set(view, x))}>
+          <Button size="sm" variant="outline" onPress={() => refresh(plugin.request('tlc.view.workspace', { workspaceId: null }))}>
             Voltar ao workspace em foco
           </Button>
         ) : null}
@@ -344,7 +352,7 @@ export default function Panel() {
             label="Feature"
             value={w.selected?.key}
             options={visible.map((f) => ({ value: f.key, label: `${f.slug} — ${f.label}${f.otherRuns ? ` · +${f.otherRuns} outra execução` : ''}` }))}
-            onChange={(key) => plugin.request('tlc.select', { featureKey: key }).then((x) => set(view, x))}
+            onChange={(key) => refresh(plugin.request('tlc.select', { featureKey: key }))}
           />
           <Switch label="Só atividade recente" checked={recent} onChange={(x: boolean) => set(onlyRecent, x)} />
         </Stack>
