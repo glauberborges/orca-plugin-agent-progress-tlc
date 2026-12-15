@@ -3,6 +3,7 @@
 import {
   atom,
   Badge,
+  Box,
   Button,
   Callout,
   Card,
@@ -224,24 +225,44 @@ function FeatureCard({ f }: { f: Selected }) {
   )
 }
 
+/** Duas letras do título: iniciais das duas primeiras palavras que começam com letra. */
+export function initials(title: string): string {
+  const words = title.split(/\s+/).filter((w) => /^\p{L}/u.test(w))
+  const pick = words.length >= 2 ? words[0][0] + words[1][0] : (words[0] ?? title.replace(/[^\p{L}\p{N}]/gu, '')).slice(0, 2)
+  return (pick || '?').toUpperCase()
+}
+
+const AVATAR_TONE = { 'needs-input': 'warning', failed: 'danger', working: 'accent', idle: 'muted' } as const
+
 function Agents({ agents }: { agents: AgentView[] }) {
   if (!agents.length) return null
-  const needs = agents.filter((a) => a.attention === 'needs-input').length
+  const needs = agents.filter((a) => a.attention === 'needs-input')
   return (
-    <Collapsible title={`Agentes (${agents.length})${needs ? ` · ${needs} aguarda interação` : ''}`} defaultOpen={needs > 0}>
+    <Collapsible title={`Agentes (${agents.length})${needs.length ? ` · ${needs.length} aguarda interação` : ''}`} defaultOpen={needs.length > 0}>
       <Stack gap="xs">
-        {agents.map((a) => (
-          <Row key={a.terminalId ?? a.title} justify="between" align="center">
-            <Text tone={a.attention === 'needs-input' ? 'warning' : a.attention === 'failed' ? 'danger' : undefined}>
-              {`${a.title} · ${a.attention === 'failed' ? 'concluído com falha' : AGENT_STATE[a.state]}`}
-            </Text>
-            {a.terminalId ? (
-              <Button size="sm" variant="ghost" icon="terminal" tooltip={`Focar terminal de ${a.title}`} onPress={() => act(plugin.request('tlc.focusTerminal', { terminalId: a.terminalId! }))}>
-                {`Focar terminal de ${a.title}`}
-              </Button>
-            ) : null}
-          </Row>
-        ))}
+        <Row gap="xs" wrap>
+          {agents.map((a) => {
+            const state = a.attention === 'failed' ? 'concluído com falha' : AGENT_STATE[a.state]
+            return (
+              <Box key={a.terminalId ?? a.title} width={32} height={32} radius="full" shrink={false} align="center" justify="center" border={a.attention === 'needs-input' ? 'warning' : true} background={AVATAR_TONE[a.attention]}>
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  tooltip={`${a.title} · ${state}${a.terminalId ? ' — clique para focar o terminal' : ''}`}
+                  disabled={!a.terminalId}
+                  onPress={a.terminalId ? () => act(plugin.request('tlc.focusTerminal', { terminalId: a.terminalId! })) : undefined}
+                >
+                  {initials(a.title)}
+                </Button>
+              </Box>
+            )
+          })}
+        </Row>
+        {needs.length ? (
+          <Text size="sm" tone="warning" truncate>
+            {`Aguarda interação: ${needs.map((a) => a.title).join(', ')}`}
+          </Text>
+        ) : null}
       </Stack>
     </Collapsible>
   )

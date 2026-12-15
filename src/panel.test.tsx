@@ -93,8 +93,20 @@ test('abrir artefato e focar terminal pedem ao worker', async () => {
   await p.press({ text: 'tasks.md' })
   assert.deepEqual(calls.find((c) => c.name === 'tlc.open')!.input, { featureKey: execFeature.key, path: '.specs/features/billing/tasks.md' })
   assert.ok(p.find({ text: /aguarda interação/ }))
-  await p.press({ text: 'Focar terminal de claude · billing' })
+  await p.press({ text: 'CB' })
   assert.deepEqual(calls.find((c) => c.name === 'tlc.focusTerminal')!.input, { terminalId: 't1' })
+  await p.unmount()
+})
+
+test('agente com título longo vira avatar de 2 letras com nome completo no hover', async () => {
+  const long = { ...blockedAgent, title: 'PR #1 Acompanhamento TLC Spec Driven no Orca' }
+  const { h } = host(viewWith({ features: [execFeature], agents: [long] }))
+  const p = await mount(panel, { host: h })
+  const avatar = p.find({ text: 'PA' })
+  assert.ok(avatar)
+  assert.equal(avatar.type, 'Button')
+  assert.match(String((avatar.props as { tooltip?: string }).tooltip), /^PR #1 Acompanhamento TLC Spec Driven no Orca · aguarda interação/)
+  assert.equal(p.find({ text: /Focar terminal de PR/ }), null)
   await p.unmount()
 })
 
