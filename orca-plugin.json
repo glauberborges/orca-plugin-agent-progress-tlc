@@ -1,0 +1,54 @@
+{
+  "manifestVersion": 2,
+  "id": "agent-progress-tlc",
+  "name": "TLC Progress",
+  "version": "0.1.0",
+  "description": "Acompanha, por worktree, a etapa TLC Spec Driven de cada feature: progresso, provas, verificação e a próxima pendência.",
+  "license": "MIT",
+  "engines": {
+    "orca": ">=1.4.300"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "tlc",
+        "title": "TLC",
+        "icon": "layers",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "commands": [
+      {
+        "id": "tlc.toggleSidebar",
+        "title": "TLC: alternar a barra lateral direita",
+        "action": "sidebar.right.toggle"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "tlc-feature",
+        "text": "TLC",
+        "icon": "layers",
+        "alignment": "left",
+        "tooltip": "TLC Spec Driven — clique para alternar a barra lateral direita",
+        "command": "tlc.toggleSidebar"
+      }
+    ],
+    "events": [
+      { "on": "workspace.changed" },
+      { "on": "workspace.created" },
+      { "on": "workspace.removed" },
+      { "on": "agent.status.changed" }
+    ]
+  },
+  "capabilities": [
+    { "kind": "workspace:read" },
+    { "kind": "agent:read" },
+    { "kind": "workspace:write" },
+    { "kind": "storage:own" }
+  ]
+}

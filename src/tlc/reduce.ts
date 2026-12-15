@@ -330,7 +330,10 @@ export function reduceFeature(scan: FeatureScan, ctx: ReduceContext): FeatureSna
     nextUnit,
     verification,
     paused,
-    artifacts: [...SD_FILES, ...(['plan.md', 'checks.md'] as FeatureFile[])].map((n) => f[n].ref).filter((r) => r.state !== 'absent'),
+    artifacts: [
+      ...[...SD_FILES, ...(['plan.md', 'checks.md'] as FeatureFile[])].map((n) => f[n].ref).filter((r) => r.state !== 'absent'),
+      ...scan.captures.map((c): ArtifactRef => ({ kind: 'capture', path: c.path, state: 'present' }))
+    ],
     diagnostics
   }
 }
