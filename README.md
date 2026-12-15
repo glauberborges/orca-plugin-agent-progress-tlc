@@ -13,19 +13,8 @@ Plugin do [Orca](https://github.com/stablyai/orca) que acompanha, por worktree, 
 
 </div>
 
-<!--
-  VÍDEO DE DEMONSTRAÇÃO
-  Coloque o vídeo aqui, logo abaixo deste comentário.
-  No GitHub: edite o README no navegador, arraste o .mp4 para esta linha e o GitHub gera um link
-  https://github.com/user-attachments/assets/... — deixe esse link sozinho numa linha, que ele vira um player.
-  Com o vídeo no lugar, a imagem abaixo pode sair ou ficar como capa.
--->
-
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/execucao-escuro.png">
-    <img src="docs/screenshots/execucao-claro.png" alt="Painel TLC na aba Execução: feature Reserva de salas em Execute 3/6, um agente aguardando interação e as unidades em aberto e concluídas" width="420">
-  </picture>
+  <img src="docs/demo-tlc-progress.gif" alt="Demonstração do TLC Progress: o painel acompanha a feature pelas etapas Specify, Design, Tasks, Execute e Verificação" width="720">
 </p>
 
 ## Por que existe
@@ -43,6 +32,10 @@ Ele nunca escreve em `.specs/`, não roda testes e não declara uma feature conc
 ## Telas
 
 O topo é sempre o mesmo: projeto e worktree, a feature, as cinco etapas e o próximo passo. O detalhe fica em quatro abas.
+
+<p align="center">
+  <img src="docs/demo-abas.gif" alt="Passeio pelas quatro abas do painel: Execução, Verificação, Arquivos e Projeto" width="720">
+</p>
 
 <table>
   <tr>
