@@ -1,0 +1,14 @@
+{
+  "name": "orca-plugin-agent-progress-tlc",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "orca plugin test .",
+    "typecheck": "orca plugin types . && tsc -p .",
+    "check": "orca plugin validate . && orca plugin check ."
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.3"
+  }
+}
