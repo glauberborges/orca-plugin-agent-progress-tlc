@@ -404,7 +404,7 @@ function buildVerification(scan: FeatureScan, p: Parsed, profile: Profile, ctx: 
     if (report.findingsOpen) blockers.push('findings-open')
     if (v.fixPassSha) {
       const fx = freshnessOf(v.fixPassSha, ctx.git, scan.slug)
-      if (fx.freshness === 'stale' && fx.reason === 'changed-since') {
+      if (fx.freshness === 'stale' && fx.paths?.length) {
         diagnostics.push({ code: 'code-after-fix-pass', severity: 'warn', file: 'verification.md', detail: (fx.paths ?? []).slice(0, 3).join(', ') })
         blockers.push('code-after-fix-pass')
       }

@@ -175,6 +175,15 @@ test('TLC-08 código novo depois do fix_pass_sha é conflito de evidência', () 
   assert.notEqual(f.stage, 'done')
 })
 
+test('TLC-08 fix_pass_sha de histórico reescrito: código mudado ainda é conflito; mesmo código não', () => {
+  const fix = '9999999def5678abc1234def5678abc1234def56'
+  const v = F.VERIFICATION_FAIL_OPEN.replace('| suspender | |', '| suspender | 7777777 |')
+  const run = (changed: string[]) =>
+    reduceFeature(scanOf('b', { ...GREEN, 'verification.md': v, 'screens.md': SCREENS_OK }, SHOTS), ctx({ git: gitAt(HEAD, { shas: { [fix]: { exists: true, full: fix, ancestor: false, changed } } }) }))!
+  assert.ok(run(['src/novo.ts']).diagnostics.some((d) => d.code === 'code-after-fix-pass'))
+  assert.ok(!run(['.specs/features/b/verification.md']).diagnostics.some((d) => d.code === 'code-after-fix-pass'))
+})
+
 test('TLC-07 captura vinculante sem .running.png mantém verificação pendente', () => {
   const f = reduceFeature(scanOf('b', { ...GREEN, 'verification.md': F.VERIFICATION_PASS, 'screens.md': SCREENS_OK }, [SHOTS[0]]), ctx())!
   assert.notEqual(f.stage, 'done')

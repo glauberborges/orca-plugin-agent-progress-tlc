@@ -224,3 +224,18 @@ test('worker recusando a seleção vira aviso, sem erro solto no painel', async 
   assert.deepEqual(p.errors, [])
   await p.unmount()
 })
+
+test('prova de histórico reescrito diz que o código é o mesmo; fora da linhagem com mudança lista o que mudou', async () => {
+  const p0 = redFeature.verification!.proofs!
+  const with_ = (over: Partial<typeof p0>) => ({ ...redFeature, verification: { ...redFeature.verification!, proofs: { ...p0, ...over } } })
+  let { h } = host(viewWith({ features: [with_({ freshness: 'current', reason: 'rewritten', head: '6cc04c2', stalePaths: [] })] }))
+  let p = await mount(panel, { host: h })
+  await p.select(TABS, 'verify')
+  assert.ok(p.find({ text: /Atuais: feitas em 6cc04c2, de outra linha do histórico, com o mesmo código/ }))
+  await p.unmount()
+  ;({ h } = host(viewWith({ features: [with_({ freshness: 'stale', reason: 'not-ancestor', head: '6cc04c2', stalePaths: ['src/a.ts'] })] })))
+  p = await mount(panel, { host: h })
+  await p.select(TABS, 'verify')
+  assert.ok(p.find({ text: /Desatualizadas: feitas em 6cc04c2, de outra linha do histórico\..*Mudou depois: src\/a\.ts/ }))
+  await p.unmount()
+})

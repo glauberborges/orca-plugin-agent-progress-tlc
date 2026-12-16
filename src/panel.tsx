@@ -325,6 +325,14 @@ function ExecutionTab({ f }: { f: Selected }) {
 const ratio = (c: { pass: number; fail: number }) => (c.pass + c.fail ? `${c.pass}/${c.pass + c.fail}` : '0')
 const FRESH = { current: 'Atuais', stale: 'Desatualizadas', unknown: 'Atualidade desconhecida' } as const
 
+/** Frase de atualidade; prova de outra linha do histórico (rebase, cherry-pick) diz isso. */
+function proofAge(p: NonNullable<NonNullable<Selected['verification']>['proofs']>): string {
+  const outside = p.reason === 'rewritten' || p.reason === 'not-ancestor'
+  if (!p.head) return `${FRESH[p.freshness]}.`
+  if (!outside) return `${FRESH[p.freshness]}, feitas em ${p.head}.`
+  return `${FRESH[p.freshness]}: feitas em ${p.head}, de outra linha do histórico${p.reason === 'rewritten' ? ', com o mesmo código' : ''}.`
+}
+
 function VerificationTab({ f }: { f: Selected }) {
   const v = f.verification
   if (!v) return <Text muted>Sem evidência de verificação ainda. A verificação começa quando todas as unidades estiverem marcadas.</Text>
@@ -362,7 +370,7 @@ function VerificationTab({ f }: { f: Selected }) {
             ) : null}
             <Text size="sm" muted>
               {[
-                `${FRESH[p.freshness]}${p.head ? `, feitas em ${p.head}` : ''}.`,
+                proofAge(p),
                 p.tree === 'dirty' ? `Árvore suja na prova: ${p.dirtyPaths.slice(0, 3).join(', ')}.` : p.tree === 'clean' ? 'Árvore limpa.' : null,
                 p.stalePaths.length ? `Mudou depois: ${p.stalePaths.slice(0, 3).join(', ')}.` : null,
                 p.localChanges.length ? `Mudanças locais: ${p.localChanges.slice(0, 3).join(', ')}.` : null
