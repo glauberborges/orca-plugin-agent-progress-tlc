@@ -16,7 +16,7 @@ Plugin do [Orca](https://github.com/stablyai/orca) que acompanha, por worktree, 
 ## Demonstração
 
 <p align="center">
-  <img src="docs/demo-tlc-progress.gif" alt="Demonstração do TLC Progress: o painel acompanha a feature pelas etapas Specify, Design, Tasks, Execute e Verificação" width="720">
+  <img src="https://raw.githubusercontent.com/glauberborges/orca-plugin-agent-progress-tlc/v0.1.1/docs/demo-tlc-progress.gif" alt="Demonstração do TLC Progress: o painel acompanha a feature pelas etapas Specify, Design, Tasks, Execute e Verificação" width="720">
 </p>
 
 ## Por que existe
@@ -36,7 +36,7 @@ Ele nunca escreve em `.specs/`, não roda testes e não declara uma feature conc
 O topo é sempre o mesmo: projeto e worktree, a feature, as cinco etapas e o próximo passo. O detalhe fica em quatro abas.
 
 <p align="center">
-  <img src="docs/demo-abas.gif" alt="Passeio pelas quatro abas do painel: Execução, Verificação, Arquivos e Projeto" width="720">
+  <img src="https://raw.githubusercontent.com/glauberborges/orca-plugin-agent-progress-tlc/v0.1.1/docs/demo-abas.gif" alt="Passeio pelas quatro abas do painel: Execução, Verificação, Arquivos e Projeto" width="720">
 </p>
 
 <table>

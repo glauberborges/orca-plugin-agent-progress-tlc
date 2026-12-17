@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "agent-progress-tlc",
   "name": "TLC Progress",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Acompanha, por worktree, a etapa TLC Spec Driven de cada feature: progresso, provas, verificação e a próxima pendência.",
   "license": "MIT",
   "icon": "docs/catalog/icone.png",
