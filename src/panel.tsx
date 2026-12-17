@@ -30,7 +30,7 @@ import {
   Text,
   type PanelContext
 } from 'orca'
-import type { AgentView, ProjectView, WorkspaceView } from './protocol'
+import type { AgentView, FeatureSummary, ProjectView, WorkspaceView } from './protocol'
 import './protocol'
 
 type Selected = NonNullable<WorkspaceView['selected']>
@@ -526,6 +526,24 @@ function FilesTab({ f }: { f: Selected }) {
   )
 }
 
+const runsLabel = (n: number) => (n ? ` · +${n} ${n > 1 ? 'outras execuções' : 'outra execução'}` : '')
+
+function OtherRuns({ runs }: { runs: FeatureSummary['otherRuns'] }) {
+  if (!runs.length) return null
+  return (
+    <Box direction="row" gap="sm" wrap align="center">
+      <Text size="sm" muted>
+        Também em:
+      </Text>
+      {runs.map((r) => (
+        <Link key={r.workspaceId} onPress={() => refresh(plugin.request('tlc.view.workspace', { workspaceId: r.workspaceId }).then(() => plugin.request('tlc.select', { featureKey: r.featureKey })))}>
+          {`${r.name} · ${r.label}`}
+        </Link>
+      ))}
+    </Box>
+  )
+}
+
 function Others({ v }: { v: ProjectView }) {
   if (!v.others.length) return null
   return (
@@ -624,7 +642,7 @@ export default function Panel() {
     return (
       <Stack gap="md">
         {notices}
-        <EmptyState title="Nenhum workspace em foco" description="Abra um workspace local no Orca para ver as features TLC." icon="layers" />
+        <EmptyState title="Nenhum workspace em foco" description="Abra um workspace local no Orca para ver as features TLC." icon="gauge" />
         <Others v={v} />
       </Stack>
     )
@@ -654,7 +672,7 @@ export default function Panel() {
               label="Feature"
               labelHidden
               value={f?.key}
-              options={visible.map((x) => ({ value: x.key, label: `${x.slug}${x.otherRuns ? ` · +${x.otherRuns} outra execução` : ''}` }))}
+              options={visible.map((x) => ({ value: x.key, label: `${x.slug}${runsLabel(x.otherRuns.length)}` }))}
               onChange={(key) => refresh(plugin.request('tlc.select', { featureKey: key }))}
             />
           </Box>
@@ -663,6 +681,7 @@ export default function Panel() {
       ) : null}
       {f ? (
         <>
+          <OtherRuns runs={w.features.find((x) => x.key === f.key)?.otherRuns ?? []} />
           <Summary f={f} agents={w.agents} />
           <Tabs label="Detalhes da feature" value={current} onChange={(x) => set(tab, x)}>
             <Tab value="exec" label="Execução">

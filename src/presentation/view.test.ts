@@ -73,7 +73,7 @@ test('TLC-11 outras worktrees do mesmo projeto: outra execução com rótulo, ag
     ['L3', ws('L3', { features: [], ref: { ...ws('L3').ref, projectKey: 'local::p2', project: 'outro' } })]
   ])
   const v = buildView({ tracked, activeId: 'L1', viewingId: null, selection: {}, generation: 1, now: 2000, hostReady: true, hostMessage: null, actions: { openFile: true, focusTerminal: true, openWorkspace: true } })
-  assert.equal(v.active!.features[0].otherRuns, 1)
+  assert.deepEqual(v.active!.features[0].otherRuns, [{ workspaceId: 'L2', name: 'L2', label: exec.label, featureKey: other.key }])
   assert.deepEqual(
     v.others.map((o) => [o.workspaceId, o.features, o.attention, o.needsInput, o.sameProject]),
     [['L2', 2, 1, 1, true]]
@@ -95,6 +95,16 @@ test('navegar para outro workspace no painel não muda a barra do projeto ativo'
   assert.equal(v.active!.workspaceId, 'L2')
   assert.equal(v.viewing, 'L2')
   assert.equal(v.statusBar.text, 'billing · Execute 2/3')
+})
+
+test('seleção acompanha a mesma feature ao navegar para outra worktree do projeto', () => {
+  const other = { ...exec, key: exec.key.replace('L1::', 'L2::'), workspaceId: 'L2' }
+  const tracked = new Map([
+    ['L1', ws('L1', { features: [exec] })],
+    ['L2', ws('L2', { features: [spec, other], changedAt: { [spec.key]: 99 } })]
+  ])
+  const v = buildView({ tracked, activeId: 'L1', viewingId: 'L2', selection: { 'local::p1': exec.key }, generation: 1, now: 2000, hostReady: true, hostMessage: null, actions: { openFile: true, focusTerminal: true, openWorkspace: true } })
+  assert.equal(v.active!.selected!.key, other.key)
 })
 
 test('diagnósticos repetidos são agrupados por código e arquivo, com texto em pt-BR', () => {

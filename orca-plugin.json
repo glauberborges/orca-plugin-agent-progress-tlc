@@ -16,7 +16,7 @@
       {
         "id": "tlc",
         "title": "TLC",
-        "icon": "layers",
+        "icon": "gauge",
         "entry": "src/panel.tsx",
         "ui": "components"
       }
@@ -32,7 +32,7 @@
       {
         "id": "tlc-feature",
         "text": "TLC",
-        "icon": "layers",
+        "icon": "gauge",
         "alignment": "left",
         "tooltip": "TLC Spec Driven — clique para alternar a barra lateral direita",
         "command": "tlc.toggleSidebar"

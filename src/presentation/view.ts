@@ -104,7 +104,7 @@ export function statusBarFor(f: FeatureSnapshot | null, agents: AgentView[]): St
   return { visible: true, text: `${f.slug} · ${f.label}`, tone, tooltip: lines.join('\n') }
 }
 
-function summary(f: FeatureSnapshot, changedAt: Record<string, number>, otherRuns: number): FeatureSummary {
+function summary(f: FeatureSnapshot, changedAt: Record<string, number>, otherRuns: FeatureSummary['otherRuns']): FeatureSummary {
   return {
     key: f.key,
     slug: f.slug,
@@ -121,14 +121,19 @@ function summary(f: FeatureSnapshot, changedAt: Record<string, number>, otherRun
 function selectedOf(t: TrackedWorkspace, selection: Record<string, string>): FeatureSnapshot | null {
   const want = selection[t.ref.projectKey]
   const ordered = orderFeatures(t.features, t.changedAt, null)
-  return t.features.find((f) => f.key === want) ?? ordered[0] ?? null
+  // A chave leva o workspace; entre worktrees do mesmo projeto a seleção segue pela pasta da feature.
+  const dir = want?.slice(want.indexOf('::'))
+  return t.features.find((f) => f.key === want) ?? (dir ? t.features.find((f) => f.key.endsWith(dir)) : undefined) ?? ordered[0] ?? null
 }
 
 function workspaceView(t: TrackedWorkspace, input: ViewInput): WorkspaceView {
   const sel = selectedOf(t, input.selection)
   const ordered = orderFeatures(t.features, t.changedAt, sel?.key ?? null)
   const runs = (slug: string) =>
-    [...input.tracked.values()].filter((o) => o !== t && o.ref.projectKey === t.ref.projectKey && o.features.some((f) => f.slug === slug)).length
+    [...input.tracked.values()].flatMap((o) => {
+      const f = o !== t && o.ref.projectKey === t.ref.projectKey ? o.features.find((x) => x.slug === slug) : undefined
+      return f ? [{ workspaceId: o.ref.id, name: o.ref.name, label: f.label, featureKey: f.key }] : []
+    })
   return {
     workspaceId: t.ref.id,
     name: t.ref.name,

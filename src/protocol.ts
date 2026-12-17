@@ -23,8 +23,8 @@ export type FeatureSummary = {
   attention: FeatureSnapshot['attention']
   progress: string | null
   changedAt: number | null
-  /** Rótulo quando o mesmo slug existe em outra worktree do projeto. */
-  otherRuns: number
+  /** O mesmo slug em outras worktrees do projeto, para navegar até elas. */
+  otherRuns: { workspaceId: string; name: string; label: string; featureKey: string }[]
 }
 
 export type DiagnosticView = { code: string; severity: 'info' | 'warn' | 'error'; message: string; file: string | null; count: number }

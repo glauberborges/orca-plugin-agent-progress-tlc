@@ -52,6 +52,17 @@ test('TLC-11 seletor troca a feature pelo worker', async () => {
   await p.unmount()
 })
 
+test('outra execução da mesma feature: rótulo no seletor e link que abre a worktree', async () => {
+  const twin = (id: string) => tracked(id, { features: [{ ...execFeature, key: execFeature.key.replace('L1::', `${id}::`), workspaceId: id }] })
+  const { h, calls } = host(viewWith({ features: [execFeature] }, [twin('L2'), twin('L3')]))
+  const p = await mount(panel, { host: h })
+  assert.ok(p.find({ label: 'Feature' }) && JSON.stringify(p.find({ label: 'Feature' })).includes('+2 outras execuções'))
+  await p.press({ text: 'ws-L3 · Execute 2/3' })
+  assert.deepEqual(calls.find((c) => c.name === 'tlc.view.workspace')!.input, { workspaceId: 'L3' })
+  assert.deepEqual(calls.find((c) => c.name === 'tlc.select')!.input, { featureKey: execFeature.key.replace('L1::', 'L3::') })
+  await p.unmount()
+})
+
 test('filtro de atividade recente é um botão de ícone que alterna', async () => {
   const { h } = host(viewWith({ features: [execFeature] }))
   const p = await mount(panel, { host: h })
