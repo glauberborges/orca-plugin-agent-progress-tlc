@@ -2,9 +2,31 @@
   "manifestVersion": 2,
   "id": "agent-progress-tlc",
   "name": "TLC Progress",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Acompanha, por worktree, a etapa TLC Spec Driven de cada feature: progresso, provas, verificação e a próxima pendência.",
   "license": "MIT",
+  "icon": "docs/catalog/icone.png",
+  "cover": {
+    "path": "docs/catalog/capa.webp",
+    "alt": "TLC Progress no Orca, com os painéis de execução e verificação lado a lado."
+  },
+  "screenshots": [
+    {
+      "path": "docs/catalog/execucao-verificacao-escuro.webp",
+      "alt": "Painéis de execução e verificação em tema escuro, com a próxima tarefa, o agente aguardando interação e o resumo das provas.",
+      "caption": "Execução e verificação no tema escuro"
+    },
+    {
+      "path": "docs/catalog/execucao-verificacao-claro.webp",
+      "alt": "A mesma feature no tema claro, com as tarefas em aberto e as provas de verificação aprovadas.",
+      "caption": "Execução e verificação no tema claro"
+    },
+    {
+      "path": "docs/catalog/falhas-workspaces.webp",
+      "alt": "À esquerda, provas com falha. À direita, a aba Projeto lista o trabalho em outras worktrees.",
+      "caption": "Falhas de verificação e outras worktrees"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.300"
   },

@@ -13,6 +13,8 @@ Plugin do [Orca](https://github.com/stablyai/orca) que acompanha, por worktree, 
 
 </div>
 
+## Demonstração
+
 <p align="center">
   <img src="docs/demo-tlc-progress.gif" alt="Demonstração do TLC Progress: o painel acompanha a feature pelas etapas Specify, Design, Tasks, Execute e Verificação" width="720">
 </p>
