@@ -10,6 +10,8 @@ export type TrackedWorkspace = {
   read: ReadState
   features: FeatureSnapshot[]
   changedAt: Record<string, number>
+  linkedFeatureKey: string | null
+  localFeatureKey: string | null
   memory: ProjectMemoryView | null
   truncated: boolean
   diagnostics: Diagnostic[]
@@ -118,12 +120,21 @@ function summary(f: FeatureSnapshot, changedAt: Record<string, number>, otherRun
   }
 }
 
+export function workspaceSelectionKey(id: string): string {
+  return `workspace-selection:${encodeURIComponent(id)}`
+}
+
 function selectedOf(t: TrackedWorkspace, selection: Record<string, string>): FeatureSnapshot | null {
   const want = selection[t.ref.projectKey]
-  const ordered = orderFeatures(t.features, t.changedAt, null)
-  // A chave leva o workspace; entre worktrees do mesmo projeto a seleção segue pela pasta da feature.
-  const dir = want?.slice(want.indexOf('::'))
-  return t.features.find((f) => f.key === want) ?? (dir ? t.features.find((f) => f.key.endsWith(dir)) : undefined) ?? ordered[0] ?? null
+  const exact = selection[workspaceSelectionKey(t.ref.id)] ?? want
+  const legacyDir = want?.slice(want.indexOf('::'))
+  return t.features.find((f) => f.key === exact)
+    ?? t.features.find((f) => f.paused?.branchMatches === true)
+    ?? t.features.find((f) => f.key === t.linkedFeatureKey)
+    ?? t.features.find((f) => f.key === t.localFeatureKey)
+    ?? (legacyDir ? t.features.find((f) => f.key.endsWith(legacyDir)) : undefined)
+    ?? orderFeatures(t.features, t.changedAt, null)[0]
+    ?? null
 }
 
 function workspaceView(t: TrackedWorkspace, input: ViewInput): WorkspaceView {

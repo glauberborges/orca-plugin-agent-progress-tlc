@@ -1,7 +1,10 @@
 import { assert, mockHost, mount, test } from 'orca/testing'
 import { blockedAgent, execFeature, readOnly, redFeature, specFeature, tracked, viewWith } from '../test/views'
+import { PROOFS_RED, SPEC_V5, TASKS_V5 } from '../test/fixtures'
+import { gitAt, scanOf } from '../test/scan'
 import * as panel from './panel'
 import type { ProjectView } from './protocol'
+import { reduceFeature } from './tlc/reduce'
 
 function host(v: ProjectView, extra: Record<string, unknown> = {}) {
   const calls: { name: string; input: unknown }[] = []
@@ -41,6 +44,19 @@ test('TLC-11 topo: projeto, worktree, título, etapas e próximo passo em texto'
   assert.deepEqual(p.errors, [])
   assert.deepEqual(p.warnings, [])
   assert.deepEqual(p.refusals, [])
+  await p.unmount()
+})
+
+test('barra de execução mostra as tarefas concluídas mesmo com verificação em andamento', async () => {
+  const feature = reduceFeature(
+    scanOf('billing', { 'spec.md': SPEC_V5, 'tasks.md': TASKS_V5, 'proofs.md': PROOFS_RED }),
+    { workspaceId: 'L1', git: gitAt(), state: null }
+  )!
+  assert.equal(feature.stage, 'verify')
+  const { h } = host(viewWith({ features: [feature] }))
+  const p = await mount(panel, { host: h })
+  assert.equal(p.find({ type: 'Progress', label: /^Execute:.*, 2\/3$/ })?.props.value, 67)
+  assert.ok(p.find({ type: 'Progress', label: 'Execute: em andamento, 2/3' }))
   await p.unmount()
 })
 

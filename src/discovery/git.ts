@@ -16,6 +16,8 @@ export type GitFacts = {
   shallow: boolean
   /** Caminhos com mudança local, relativos à raiz do workspace (`../` quando fora dela). */
   dirty: string[]
+  /** Pastas de feature já presentes no HEAD, consultadas quando há mudanças locais nas specs. */
+  committedFeatureDirs: string[] | null
   shas: Record<string, ShaInfo>
   /** Por arquivo `tasks.md` consultado: versões commitadas (mais nova primeiro). */
   tasksHistory: Record<string, { sha: string; subject: string; text: string }[]>
@@ -51,7 +53,7 @@ function relTo(prefix: string, p: string): string {
 }
 
 export function emptyFacts(): GitFacts {
-  return { available: false, head: null, branch: null, shallow: false, dirty: [], shas: {}, tasksHistory: {}, recent: [] }
+  return { available: false, head: null, branch: null, shallow: false, dirty: [], committedFeatureDirs: null, shas: {}, tasksHistory: {}, recent: [] }
 }
 
 export async function gitFacts(
@@ -83,6 +85,10 @@ export async function gitFacts(
     }
   }
   if (!facts.head) return facts
+  if (facts.dirty.some((path) => path.startsWith('.specs/features/'))) {
+    const dirs = await run(root, ['ls-tree', '-d', '--full-name', '--name-only', '-z', facts.head, '--', '.specs/features/'], opts.signal)
+    if (dirs.code === 0) facts.committedFeatureDirs = dirs.stdout.split('\0').filter(Boolean).map((path) => relTo(prefix, path))
+  }
   for (const sha of new Set(shas)) {
     if (!SHA_RE.test(sha)) continue
     const v = await run(root, ['rev-parse', '--verify', '--quiet', `${sha}^{commit}`], opts.signal)

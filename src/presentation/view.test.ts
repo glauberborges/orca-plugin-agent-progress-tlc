@@ -22,6 +22,8 @@ function ws(id: string, over: Partial<TrackedWorkspace> = {}): TrackedWorkspace 
     read: 'ok',
     features: [],
     changedAt: {},
+    linkedFeatureKey: null,
+    localFeatureKey: null,
     memory: null,
     truncated: false,
     diagnostics: [],

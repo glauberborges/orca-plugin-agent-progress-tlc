@@ -1,6 +1,6 @@
 import { assert, hostError, mockHost, mountWorker, test, type TestWorker } from 'orca/testing'
 import * as F from '../test/fixtures'
-import { tmpTree } from '../test/tmp'
+import { commitAll, git, initRepo, png, tmpTree } from '../test/tmp'
 import type { ProjectView } from './protocol'
 import { createActivate, type WorkerOptions } from './worker'
 
@@ -100,10 +100,53 @@ test('TLC-11 seleção persiste no storage e a barra acompanha', async () => {
   const v = await worker.request('tlc.select', { featureKey: key })
   assert.equal(v.active!.selected!.slug, 'b')
   assert.equal(v.statusBar.text, 'b · Execute 2/3')
-  assert.deepEqual(host.data().storage.selection, { 'local::p1': key })
+  assert.deepEqual(host.data().storage.selection, { 'local::p1': key, 'workspace-selection:L1': key })
   await assert.rejects(worker.request('tlc.select', { featureKey: 'L9::nada' }))
   await worker.deactivate()
   t.cleanup()
+})
+
+test('worktree com uma única feature alterada prioriza essa feature até haver seleção manual local', async () => {
+  const t = tmpTree({
+    '.specs/features/today/spec.md': F.SPEC_V5_UNAPPROVED,
+    '.specs/features/account/spec.md': F.SPEC_V5_UNAPPROVED
+  })
+  initRepo(t.root)
+  commitAll(t.root, 'spec compartilhada')
+  const other = `${t.root}/reminders-worktree`
+  git(t.root, 'worktree', 'add', '-q', '-b', 'b7-lembretes', other)
+  t.write('reminders-worktree/.specs/features/reminders/captures/reminders.png', png(100, 100))
+  const { host, worker } = await start({
+    'workspace.list': { workspaces: rows({ path: t.root }, { path: other, branch: 'b7-lembretes' }), truncated: false },
+    'workspace.readContext': { workspaceId: 'L1', branch: 'main', displayName: 'w1', terminals: [] }
+  })
+  try {
+    const initial = await view(worker)
+    const previous = initial.active!.features.find((f) => f.slug === 'today')!
+    await worker.request('tlc.select', { featureKey: previous.key })
+    const otherView = await worker.request('tlc.view.workspace', { workspaceId: 'L2' })
+    assert.equal(otherView.active!.selected!.slug, 'reminders')
+    assert.equal(otherView.active!.selected!.stage, 'empty')
+    assert.equal(host.data().storage['feature-link:L2:b7-lembretes'], otherView.active!.selected!.key)
+
+    commitAll(other, 'adiciona capturas de lembretes')
+    const committed = await worker.request('tlc.refresh')
+    assert.equal(committed.active!.selected!.slug, 'reminders')
+
+    const today = otherView.active!.features.find((f) => f.slug === 'today')!
+    const manualView = await worker.request('tlc.select', { featureKey: today.key })
+    assert.equal(manualView.active!.selected!.key, today.key)
+    assert.match(manualView.statusBar.text, /^today ·/)
+
+    await worker.request('tlc.view.workspace', { workspaceId: null })
+    await worker.request('tlc.select', { featureKey: initial.active!.features.find((f) => f.slug === 'account')!.key })
+    const reopened = await worker.request('tlc.view.workspace', { workspaceId: 'L2' })
+    assert.equal(reopened.active!.selected!.key, today.key)
+    assert.match(reopened.statusBar.text, /^account ·/)
+  } finally {
+    await worker.deactivate()
+    t.cleanup()
+  }
 })
 
 test('TLC-12 workspace remoto fica sem leitura local mesmo com caminho igual existente', async () => {

@@ -167,13 +167,14 @@ function Stages({ f }: { f: Selected }) {
   return (
     <Grid columns={5} gap="xs">
       {f.stages.map((s) => {
-        const isExec = s.stage === 'execute'
-        const name = isExec && u && u.total ? `Execute ${u.done}/${u.total}` : STAGE_NAME[s.stage]
-        const value = s.status === 'done' ? 100 : s.status === 'current' && isExec && u?.total ? Math.round((u.done / u.total) * 100) : s.status === 'current' ? 50 : 0
+        const execution = s.stage === 'execute' && u?.total ? u : null
+        const name = execution ? `Execute ${execution.done}/${execution.total}` : STAGE_NAME[s.stage]
+        const value = execution ? Math.round((execution.done / execution.total) * 100) : s.status === 'done' ? 100 : s.status === 'current' ? 50 : 0
+        const status = execution && execution.done < execution.total && s.status === 'done' ? 'em andamento' : STAGE_STATUS[s.status]
         const note = s.status === 'skipped' || s.status === 'no-evidence' ? STAGE_STATUS[s.status] : null
         return (
           <Stack key={s.stage} gap="xs">
-            <Progress labelHidden label={`${STAGE_NAME[s.stage]}: ${STAGE_STATUS[s.status]}${isExec && u?.total ? `, ${u.done}/${u.total}` : ''}`} value={value} />
+            <Progress labelHidden label={`${STAGE_NAME[s.stage]}: ${status}${execution ? `, ${execution.done}/${execution.total}` : ''}`} value={value} />
             <Stack gap="none">
               <Text size="xs" weight={s.status === 'current' ? 'medium' : 'regular'} muted={s.status !== 'done' && s.status !== 'current'}>
                 {name}

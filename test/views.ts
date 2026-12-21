@@ -19,6 +19,8 @@ export function tracked(id: string, over: Partial<TrackedWorkspace> = {}): Track
     read: 'ok',
     features: [],
     changedAt: {},
+    linkedFeatureKey: null,
+    localFeatureKey: null,
     memory: { decisions: { active: 1, superseded: 1 }, hasTesting: true, lessons: { state: 'ok', candidate: 1, confirmed: 1, quarantined: 1, signals: { weak_test: 2 }, aliases: ['surviving_mutant'] }, handoff: null },
     truncated: false,
     diagnostics: [],

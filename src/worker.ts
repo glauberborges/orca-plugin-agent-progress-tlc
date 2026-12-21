@@ -7,7 +7,7 @@ import type { OrcaWorkerApi } from 'orca/worker'
 import { resolveOpen, scanWorkspace, type WorkspaceScan } from './discovery/fs'
 import { emptyFacts, gitFacts } from './discovery/git'
 import { agentAttention, IdMap, toWorkspaceRef, type WorkspaceRow } from './orca/inventory'
-import { buildView, type TrackedWorkspace } from './presentation/view'
+import { buildView, workspaceSelectionKey, type TrackedWorkspace } from './presentation/view'
 import type { AgentView, ProjectMemoryView, ProjectView } from './protocol'
 import { parseLessons, parseProofs, parseState, parseVerification } from './tlc/artifacts'
 import { reduceFeature, type FeatureSnapshot } from './tlc/reduce'
@@ -54,6 +54,7 @@ const defaults: WorkerOptions = {
 }
 
 type Entry = TrackedWorkspace & {
+  lastScannedBranch: string | null
   gen: number
   abort: AbortController | null
   watchers: (() => void)[]
@@ -244,7 +245,41 @@ export function createActivate(partial: Partial<WorkerOptions> = {}) {
           }
           if (latest) changedAt[snap.key] = latest
         }
+        const dirtySlugs = new Set(git.dirty.flatMap((path) => {
+          const slug = /^\.specs\/features\/([^/]+)\//.exec(path)?.[1]
+          return slug ? [slug] : []
+        }))
+        const localFeatures = features.filter((f) => dirtySlugs.has(f.slug))
+        let linkedFeatureKey: string | null = null
+        if (git.branch && features.length) {
+          const linkKey = `feature-link:${encodeURIComponent(id)}:${encodeURIComponent(git.branch)}`
+          try {
+            const saved = await orca.storage.get(linkKey)
+            if (gen !== e.gen || tracked.get(id) !== e || stopped) return
+            linkedFeatureKey = features.find((f) => f.key === saved)?.key ?? null
+            if (!linkedFeatureKey) {
+              const previous = e.lastScannedBranch === git.branch && (e.read === 'ok' || e.read === 'empty')
+                ? new Set(e.features.map((f) => f.key))
+                : null
+              const committedDirs = git.committedFeatureDirs
+              const newFeatures = features.filter((f) =>
+                (previous && !previous.has(f.key))
+                || (committedDirs && dirtySlugs.has(f.slug) && !committedDirs.includes(f.dir))
+              )
+              if (newFeatures.length === 1) {
+                linkedFeatureKey = newFeatures[0].key
+                await orca.storage.set(linkKey, linkedFeatureKey)
+              }
+            }
+          } catch (err) {
+            orca.log(`storage: ${errCode(err)}`)
+          }
+        }
+        if (gen !== e.gen || tracked.get(id) !== e || stopped) return
         e.features = features
+        e.lastScannedBranch = git.branch
+        e.linkedFeatureKey = linkedFeatureKey
+        e.localFeatureKey = localFeatures.length === 1 ? localFeatures[0].key : null
         e.changedAt = changedAt
         e.memory = memoryOf(ws)
         e.truncated = ws.truncated
@@ -282,6 +317,7 @@ export function createActivate(partial: Partial<WorkerOptions> = {}) {
           if (moved) {
             cur.read = ref.local ? 'loading' : 'remote'
             cur.features = []
+            cur.lastScannedBranch = null
             void startWatch(cur)
             void scan(row.id)
           }
@@ -289,9 +325,12 @@ export function createActivate(partial: Partial<WorkerOptions> = {}) {
         }
         const e: Entry = {
           ref,
+          lastScannedBranch: null,
           read: ref.local ? 'loading' : 'remote',
           features: [],
           changedAt: {},
+          linkedFeatureKey: null,
+          localFeatureKey: null,
           memory: null,
           truncated: false,
           diagnostics: [],
@@ -372,7 +411,7 @@ export function createActivate(partial: Partial<WorkerOptions> = {}) {
     orca.panels.handle('tlc.select', async ({ featureKey }) => {
       const own = featureOwner(featureKey)
       if (!own) throw codeError('invalid_params', 'feature desconhecida')
-      selection = { ...selection, [own.e.ref.projectKey]: featureKey }
+      selection = { ...selection, [own.e.ref.projectKey]: featureKey, [workspaceSelectionKey(own.e.ref.id)]: featureKey }
       try {
         await orca.storage.set('selection', selection)
       } catch (e) {
